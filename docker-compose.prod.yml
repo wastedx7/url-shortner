@@ -1,0 +1,46 @@
+# Production overlay — puts Caddy (automatic HTTPS) in front of api-gateway.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN must be set}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    networks:
+      - internal
+
+  api-gateway:
+    ports: !reset []
+    environment:
+      LOG_FORMAT: logstash
+
+  auth-service:
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      LOG_FORMAT: logstash
+
+  url-service:
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      LOG_FORMAT: logstash
+
+  analytics-service:
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      LOG_FORMAT: logstash
+
+volumes:
+  caddy_data:
+  caddy_config:

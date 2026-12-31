@@ -1,0 +1,119 @@
+{
+  "uid": "url-shortener-overview",
+  "title": "URL Shortener - Overview",
+  "tags": ["url-shortener", "spring-boot", "kafka", "redis"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Redirect Latency (p50 / p95 / p99)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum(rate(http_server_requests_seconds_bucket{application=\"url-service\",uri=\"/{shortCode:[A-Za-z0-9_-]{3,30}}\"}[5m])) by (le))",
+          "legendFormat": "p50"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket{application=\"url-service\",uri=\"/{shortCode:[A-Za-z0-9_-]{3,30}}\"}[5m])) by (le))",
+          "legendFormat": "p95"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum(rate(http_server_requests_seconds_bucket{application=\"url-service\",uri=\"/{shortCode:[A-Za-z0-9_-]{3,30}}\"}[5m])) by (le))",
+          "legendFormat": "p99"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Redis Cache Hit Ratio",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "percentunit", "min": 0, "max": 1 }, "overrides": [] },
+      "targets": [
+        {
+          "expr": "sum(rate(url_cache_requests_total{result=~\"hit|negative_hit\"}[5m])) / clamp_min(sum(rate(url_cache_requests_total{result!=\"error\"}[5m])), 0.0001)",
+          "legendFormat": "hit ratio"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Kafka Consumer Lag (max records)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "targets": [
+        {
+          "expr": "max(kafka_consumer_fetch_manager_records_lag_max{application=\"analytics-service\"}) by (topic)",
+          "legendFormat": "{{topic}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "HTTP Error Rate (4xx / 5xx)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
+      "targets": [
+        {
+          "expr": "sum(rate(http_server_requests_seconds_count{status=~\"5..\"}[5m])) by (application)",
+          "legendFormat": "{{application}} 5xx"
+        },
+        {
+          "expr": "sum(rate(http_server_requests_seconds_count{status=~\"4..\"}[5m])) by (application)",
+          "legendFormat": "{{application}} 4xx"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Click Events Pipeline",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [
+        {
+          "expr": "sum(rate(url_click_events_total{status=\"published\"}[5m]))",
+          "legendFormat": "published"
+        },
+        {
+          "expr": "sum(rate(url_click_events_total{status=\"failed\"}[5m]))",
+          "legendFormat": "publish failed"
+        },
+        {
+          "expr": "sum(rate(analytics_click_events_total{result=\"ingested\"}[5m]))",
+          "legendFormat": "ingested"
+        },
+        {
+          "expr": "sum(rate(analytics_click_events_total{result=\"duplicate\"}[5m]))",
+          "legendFormat": "deduped"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Redis Circuit Breaker State (0=closed, 1=open, 2=half-open)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "resilience4j_circuitbreaker_state{name=\"redisCache\",state=\"open\"} * 1 + resilience4j_circuitbreaker_state{name=\"redisCache\",state=\"half_open\"} * 2",
+          "legendFormat": "redisCache"
+        }
+      ]
+    }
+  ]
+}

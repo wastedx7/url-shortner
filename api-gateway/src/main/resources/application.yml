@@ -1,0 +1,75 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: api-gateway
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: ${REDIS_TIMEOUT:500ms}
+
+management:
+  server:
+    port: ${MANAGEMENT_PORT:8089}
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when_authorized
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+
+logging:
+  pattern:
+    level: "%5p [requestId=%X{requestId:-}]"
+  structured:
+    format:
+      console: ${LOG_FORMAT:}
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    path: /swagger-ui.html
+    urls:
+      - name: auth-service
+        url: /v3/api-docs/auth
+      - name: url-service
+        url: /v3/api-docs/url
+      - name: analytics-service
+        url: /v3/api-docs/analytics
+
+gateway:
+  services:
+    auth-url: ${AUTH_SERVICE_URL:http://localhost:8081}
+    url-url: ${URL_SERVICE_URL:http://localhost:8082}
+    analytics-url: ${ANALYTICS_SERVICE_URL:http://localhost:8083}
+  jwt:
+    secret: ${JWT_SECRET:dev-only-change-me-super-secret-jwt-key-minimum-32-bytes}
+    issuer: ${JWT_ISSUER:url-shortener-auth}
+  rate-limits:
+    auth:
+      replenish-rate: ${RL_AUTH_REPLENISH:5}
+      burst-capacity: ${RL_AUTH_BURST:10}
+    create-anon:
+      replenish-rate: ${RL_CREATE_ANON_REPLENISH:5}
+      burst-capacity: ${RL_CREATE_ANON_BURST:10}
+    create-auth:
+      replenish-rate: ${RL_CREATE_AUTH_REPLENISH:20}
+      burst-capacity: ${RL_CREATE_AUTH_BURST:40}
+    api:
+      replenish-rate: ${RL_API_REPLENISH:30}
+      burst-capacity: ${RL_API_BURST:60}
+    redirect:
+      replenish-rate: ${RL_REDIRECT_REPLENISH:100}
+      burst-capacity: ${RL_REDIRECT_BURST:200}
